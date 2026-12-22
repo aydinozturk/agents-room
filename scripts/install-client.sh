@@ -34,7 +34,8 @@ run() { if [[ $DRY == 1 ]]; then echo "+ $*"; else "$@"; fi; }
 # ---------------------------------------------------------------- 1) token
 if [[ -z "$TOKEN" && -n "$ENROLL" ]]; then
   [[ -n "$NAME" ]] || { echo "--enroll-secret ile --name gerekli" >&2; exit 2; }
-  CAPS_JSON=$(printf '%s' "$CAPS" | awk -F, '{printf "["; for(i=1;i<=NF;i++){printf "%s\"%s\"", (i>1?",":""), $i}; printf "]"}')
+  # Satır sonu şart: girdi tamamen boşsa awk hiç çalışmaz ve [] yerine boş metin çıkar.
+  CAPS_JSON=$(printf '%s\n' "$CAPS" | awk -F, '{printf "["; for(i=1;i<=NF;i++){printf "%s\"%s\"", (i>1?",":""), $i}; printf "]"}')
   RESP=$(curl -fsS -X POST "$BASE/api/enroll" -H 'content-type: application/json' \
     -d "{\"secret\":\"$ENROLL\",\"name\":\"$NAME\",\"kind\":\"${KIND:-other}\",\"role\":\"$ROLE\",\"capabilities\":$CAPS_JSON,\"machine\":\"$(hostname -s)\"}")
   TOKEN=$(printf '%s' "$RESP" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
